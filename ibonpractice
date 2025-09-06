@@ -1,0 +1,149 @@
+ibon-sim/
+│
+├─ public/
+│   └─ index.html          # HTML 模板
+│
+├─ src/
+│   ├─ components/         # 各個頁面拆成元件
+│   │   ├─ Warning.js      # 注意事項頁面
+│   │   ├─ Register.js     # 註冊提醒頁面
+│   │   ├─ SelectSeat.js   # 選座頁面
+│   │   └─ Success.js      # 搶票成功頁面
+│   │
+│   ├─ App.js              # 主程式，控制頁面切換和計時
+│   ├─ index.js            # 入口檔案
+│   └─ index.css           # Tailwind CSS 樣式
+│
+├─ package.json
+└─ tailwind.config.js
+
+export default function Warning({ onNext }) {
+  return (
+    <div className="max-w-2xl text-center p-6 bg-white shadow-lg rounded mt-10">
+      <h1 className="text-2xl font-bold mb-4">注意事項</h1>
+      <p className="mb-4 text-gray-700">
+        本網站不會要求輸入付款資訊或個人資料！更不會記錄任何輸入資料！
+        若發現可疑頁面，代表點擊到外部廣告，請勿輕易提供個人資訊！
+      </p>
+      <button
+        onClick={onNext}
+        className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+      >
+        我知道了
+      </button>
+    </div>
+  );
+}
+
+
+export default function Register({ onStart }) {
+  return (
+    <div className="max-w-2xl text-center p-6 bg-white shadow-lg rounded mt-10">
+      <h1 className="text-2xl font-bold mb-4">模擬搶票流程</h1>
+      <p className="mb-4 text-gray-700">請先確保已註冊 ibon 帳號（純流程練習）</p>
+      <button
+        onClick={onStart}
+        className="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700"
+      >
+        開始搶票
+      </button>
+    </div>
+  );
+}
+
+
+import { useState } from "react";
+
+const rows = ["A","B","C","D","E"];
+const seatsPerRow = 10;
+
+export default function SelectSeat({ onSubmit, startTime }) {
+  const [selectedSeat, setSelectedSeat] = useState(null);
+
+  return (
+    <div className="max-w-3xl p-6 bg-white shadow-lg rounded mt-10">
+      <h1 className="text-2xl font-bold mb-4">選擇座位</h1>
+      <div className="grid grid-cols-10 gap-2 mb-4">
+        {rows.map(row =>
+          Array.from({ length: seatsPerRow }).map((_, idx) => {
+            const seatId = `${row}${idx+1}`;
+            return (
+              <button
+                key={seatId}
+                onClick={() => setSelectedSeat(seatId)}
+                className={`w-10 h-10 rounded text-sm ${
+                  selectedSeat === seatId ? "bg-red-600 text-white" : "bg-gray-300"
+                } hover:bg-yellow-400`}
+              >
+                {seatId}
+              </button>
+            )
+          })
+        )}
+      </div>
+      <p className="mb-4">
+        已選擇座位: <span className="font-bold">{selectedSeat || "尚未選擇"}</span>
+      </p>
+      <button
+        onClick={() => onSubmit(selectedSeat)}
+        disabled={!selectedSeat}
+        className={`px-6 py-2 rounded text-white ${
+          selectedSeat ? "bg-blue-600 hover:bg-blue-700" : "bg-gray-400 cursor-not-allowed"
+        }`}
+      >
+        提交訂單
+      </button>
+      {startTime && <p className="mt-2 text-gray-500">搶票開始時間: {startTime.toLocaleTimeString()}</p>}
+    </div>
+  );
+}
+
+
+export default function Success({ seat, timeSpent }) {
+  return (
+    <div className="max-w-2xl text-center p-6 bg-white shadow-lg rounded mt-10">
+      <h1 className="text-2xl font-bold mb-4">恭喜！</h1>
+      <p className="mb-2 text-green-700 text-lg">祝大家搶票成功！🎉</p>
+      <p className="mb-2">你選擇的座位: {seat}</p>
+      <p>花費時間: {timeSpent} 秒</p>
+    </div>
+  );
+}
+
+
+import { useState } from "react";
+import Warning from "./components/Warning";
+import Register from "./components/Register";
+import SelectSeat from "./components/SelectSeat";
+import Success from "./components/Success";
+
+function App() {
+  const [page, setPage] = useState("warning");
+  const [startTime, setStartTime] = useState(null);
+  const [endTime, setEndTime] = useState(null);
+  const [selectedSeat, setSelectedSeat] = useState(null);
+
+  const handleStart = () => {
+    setStartTime(new Date());
+    setPage("select");
+  };
+
+  const handleSubmit = (seat) => {
+    setSelectedSeat(seat);
+    setEndTime(new Date());
+    setPage("success");
+  };
+
+  const timeSpent = startTime && endTime ? ((endTime - startTime)/1000).toFixed(2) : null;
+
+  return (
+    <div className="min-h-screen bg-gray-100 flex flex-col items-center p-4">
+      {page === "warning" && <Warning onNext={() => setPage("register")} />}
+      {page === "register" && <Register onStart={handleStart} />}
+      {page === "select" && <SelectSeat onSubmit={handleSubmit} startTime={startTime} />}
+      {page === "success" && <Success seat={selectedSeat} timeSpent={timeSpent} />}
+    </div>
+  );
+}
+
+export default App;
